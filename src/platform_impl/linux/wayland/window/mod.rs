@@ -560,9 +560,13 @@ impl Window {
         Ok(serial)
     }
 
+    /// Sends `xdg_activation_v1.activate` for this window's surface with a token obtained
+    /// elsewhere, using the activation global bound by the event loop.
     pub fn activate_with_token(&self, token: ActivationToken) -> Result<(), NotSupportedError> {
         let xdg_activation = self.xdg_activation.as_ref().ok_or_else(NotSupportedError::new)?;
-        xdg_activation.activate(token.into_raw(), self.surface());
+        xdg_activation.activate(token.token, self.surface());
+        // A request written outside the loop's dispatch is only flushed once the loop wakes.
+        self.event_loop_awakener.ping();
         Ok(())
     }
 
